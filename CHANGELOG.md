@@ -2,6 +2,11 @@
 
 This project follows [Semantic Versioning](https://semver.org/).
 
+## Unreleased
+
+- Report `service.instance.id` as the task ID, the last part of the task ARN.
+  A value added to the resource builder after the detector overrides it.
+
 ## 0.2.0
 
 - Offer a `fips` feature that serves the detector's AWS calls with
