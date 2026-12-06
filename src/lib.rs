@@ -16,6 +16,13 @@
 //!
 //! Every key it reports is a public constant in [`attributes`].
 //!
+//! It also sets `service.instance.id` to the task ID, the last part of the task
+//! ARN. A value added to the builder after the detector overrides it.
+//! [`Resource::builder`](opentelemetry_sdk::Resource::builder) reads
+//! `OTEL_RESOURCE_ATTRIBUTES` before the detector runs, so add an
+//! [`EnvResourceDetector`](opentelemetry_sdk::resource::EnvResourceDetector)
+//! after this one if the environment must win.
+//!
 //! On ECS Anywhere it also reports the Systems Manager managed instance the
 //! task runs on, which costs three API calls and the permissions to make them.
 //! See [`EcsResourceDetector`] for what those are. The `anywhere` cargo
@@ -60,7 +67,7 @@ pub mod attributes {
         AWS_ECS_TASK_FAMILY, AWS_ECS_TASK_REVISION, AWS_LOG_GROUP_ARNS, AWS_LOG_GROUP_NAMES,
         AWS_LOG_STREAM_ARNS, AWS_LOG_STREAM_NAMES, CLOUD_ACCOUNT_ID, CLOUD_AVAILABILITY_ZONE,
         CLOUD_PLATFORM, CLOUD_PROVIDER, CLOUD_REGION, CLOUD_RESOURCE_ID, CONTAINER_ID,
-        CONTAINER_NAME, HOST_ID,
+        CONTAINER_NAME, HOST_ID, SERVICE_INSTANCE_ID,
     };
 
     /// The prefix the detector puts in front of a managed instance tag.
@@ -273,6 +280,9 @@ fn task_attributes(task: &TaskMetadataV4, task_ref: &NaiveArn) -> Vec<KeyValue> 
         task.launch_type.to_lowercase(),
     ));
     attrs.push(KeyValue::new(attr::AWS_ECS_TASK_ARN, task.task_arn.clone()));
+    if let Some(id) = task_id(task_ref) {
+        attrs.push(KeyValue::new(attr::SERVICE_INSTANCE_ID, id.to_string()));
+    }
     attrs.push(KeyValue::new(
         attr::AWS_ECS_TASK_FAMILY,
         task.family.clone(),
@@ -283,6 +293,17 @@ fn task_attributes(task: &TaskMetadataV4, task_ref: &NaiveArn) -> Vec<KeyValue> 
     ));
 
     attrs
+}
+
+/// Pulls the task ID out of a task ARN.
+///
+/// The ID is the last part of the resource: `task/<cluster>/<id>` in the
+/// current ARN format, and `task/<id>` in the old one.
+fn task_id<'a>(task_ref: &NaiveArn<'a>) -> Option<&'a str> {
+    let path = task_ref.resource.strip_prefix("task/")?;
+    let id = path.rsplit('/').next()?;
+
+    (!id.is_empty()).then_some(id)
 }
 
 /// Maps container metadata, including its log configuration, onto resource
@@ -444,6 +465,58 @@ mod tests {
         assert_attribute(&attrs, attr::AWS_ECS_TASK_ARN, TASK_ARN);
         assert_attribute(&attrs, attr::AWS_ECS_TASK_FAMILY, "curltest");
         assert_attribute(&attrs, attr::AWS_ECS_TASK_REVISION, "26");
+    }
+
+    #[test]
+    fn task_attributes_name_the_instance_after_the_task() {
+        let task = task();
+        let task_ref = NaiveArn::parse(&task.task_arn).expect("the task ARN parses");
+        let attrs = task_attributes(&task, &task_ref);
+
+        assert_attribute(
+            &attrs,
+            attr::SERVICE_INSTANCE_ID,
+            "158d1c8083dd49d6b527399fd6414f5c",
+        );
+    }
+
+    #[test]
+    fn task_id_reads_the_current_arn_format() {
+        let task_ref = NaiveArn::parse(
+            "arn:aws:ecs:us-east-2:111122223333:task/satellite/11c6314873284484bd41f6998ed03300",
+        )
+        .expect("the task ARN parses");
+
+        assert_eq!(task_id(&task_ref), Some("11c6314873284484bd41f6998ed03300"));
+    }
+
+    #[test]
+    fn task_id_reads_the_old_arn_format() {
+        let task_ref = NaiveArn::parse(
+            "arn:aws:ecs:us-east-2:111122223333:task/0cd5f8fa-cb26-4b1e-a2b3-1f3b5b4e1f2a",
+        )
+        .expect("the task ARN parses");
+
+        assert_eq!(
+            task_id(&task_ref),
+            Some("0cd5f8fa-cb26-4b1e-a2b3-1f3b5b4e1f2a")
+        );
+    }
+
+    #[test]
+    fn task_attributes_skip_the_instance_of_a_malformed_task_arn() {
+        for arn in [
+            "arn:aws:ecs:us-west-2:111122223333:task/",
+            "arn:aws:ecs:us-west-2:111122223333:task/default/",
+            "arn:aws:ecs:us-west-2:111122223333:container/default/abc",
+        ] {
+            let mut task = task();
+            task.task_arn = arn.to_string();
+            let task_ref = NaiveArn::parse(&task.task_arn).expect("the task ARN parses");
+            let attrs = task_attributes(&task, &task_ref);
+
+            assert_eq!(attribute(&attrs, attr::SERVICE_INSTANCE_ID), None, "{arn}");
+        }
     }
 
     #[test]
