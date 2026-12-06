@@ -16,6 +16,13 @@
 //!
 //! Every key it reports is a public constant in [`attributes`].
 //!
+//! It also sets `service.instance.id` to the task ID, the last part of the task
+//! ARN. A value added to the builder after the detector overrides it.
+//! [`Resource::builder`](opentelemetry_sdk::Resource::builder) reads
+//! `OTEL_RESOURCE_ATTRIBUTES` before the detector runs, so add an
+//! [`EnvResourceDetector`](opentelemetry_sdk::resource::EnvResourceDetector)
+//! after this one if the environment must win.
+//!
 //! On ECS Anywhere it also reports the Systems Manager managed instance the
 //! task runs on, which costs three API calls and the permissions to make them.
 //! See [`EcsResourceDetector`] for what those are. The `anywhere` cargo

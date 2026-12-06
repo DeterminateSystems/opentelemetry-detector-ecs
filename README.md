@@ -37,6 +37,7 @@ The one exception is `aws.ecs.container_instance.tag.*`, which the semantic conv
 | `cloud.availability_zone`                                          | The task metadata                          |
 | `aws.ecs.cluster.arn`, `aws.ecs.launchtype`                        | The task metadata                          |
 | `aws.ecs.task.arn`, `aws.ecs.task.family`, `aws.ecs.task.revision` | The task metadata                          |
+| `service.instance.id`                                              | The task ID, the last part of the task ARN |
 | `cloud.resource_id`, `aws.ecs.container.arn`                       | The container metadata                     |
 | `aws.log.group.*`, `aws.log.stream.*`                              | The `awslogs` log driver options           |
 | `host.id`                                                          | The ECS APIs                               |
@@ -44,6 +45,11 @@ The one exception is `aws.ecs.container_instance.tag.*`, which the semantic conv
 
 The rows from `cloud.region` down need the v4 metadata endpoint.
 A task on the v3 endpoint gets the container name and ID alone.
+
+`service.instance.id` is the task ID, such as `158d1c8083dd49d6b527399fd6414f5c`.
+It matches the task in the ECS console and in the names of its CloudWatch log streams, and it stays the same when ECS restarts a container inside the task.
+A value added to the resource builder after the detector overrides it.
+`Resource::builder()` reads `OTEL_RESOURCE_ATTRIBUTES` before the detector runs, so add an `EnvResourceDetector` after the ECS detector if the environment must win.
 
 The last two rows need ECS Anywhere besides.
 `aws.ecs.container_instance.tag.*` names one attribute for each tag on the managed instance, so a tag `Env` arrives as `aws.ecs.container_instance.tag.Env`.
