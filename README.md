@@ -96,9 +96,21 @@ Run `just` alone to list the recipes, or `just fmt` to format the tree in place.
 
 ## Releasing
 
-Raise the version in `Cargo.toml`, move the `Unreleased` heading in [CHANGELOG.md](./CHANGELOG.md) down to it, and tag the merged commit `v<version>`.
-Pushing the tag publishes the crate to crates.io and opens a GitHub release.
-The workflow refuses a tag that disagrees with the manifest.
+[release-plz](https://release-plz.dev) does the releases.
+
+Put each change under the `Unreleased` heading in [CHANGELOG.md](./CHANGELOG.md), in the pull request that makes it.
+
+After each merge to `main`, release-plz opens or updates a pull request named "Release v<next>".
+It raises the version in `Cargo.toml` and `Cargo.lock`, and puts the new version's heading under `Unreleased`.
+It chooses the next version from the commits, and cargo-semver-checks names any breaking API change in the pull request body.
+The release workflow starts CI on the pull request.
+
+To release, approve and merge that pull request.
+release-plz then publishes the crate to crates.io, and only after that makes the `v<version>` tag and the GitHub release.
+Do not push the tag yourself.
+
+To release a different version, change the version in the release pull request, or raise it in a pull request of your own.
+Any merge to `main` with a version that has no tag and is not on crates.io is a release.
 
 ## License
 
