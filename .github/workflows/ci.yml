@@ -127,7 +127,7 @@ jobs:
   FlakeLock:
     if: github.event_name == 'schedule'
 
-    runs-on: ubuntu-latest
+    runs-on: UbuntuLatest32Cores128G
 
     permissions:
       contents: write

@@ -20,7 +20,7 @@ jobs:
     # A manual run on a different branch must not publish.
     if: github.ref == 'refs/heads/main'
 
-    runs-on: ubuntu-latest
+    runs-on: UbuntuLatest32Cores128G
 
     # The crates.io trusted publisher names this workflow and this environment.
     environment: crates.io
@@ -53,7 +53,7 @@ jobs:
   ReleasePR:
     needs: Release
 
-    runs-on: ubuntu-latest
+    runs-on: UbuntuLatest32Cores128G
 
     concurrency:
       group: release-pr
