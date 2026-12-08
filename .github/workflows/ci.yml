@@ -23,6 +23,10 @@ jobs:
   Check:
     runs-on: UbuntuLatest32Cores128G
 
+    permissions:
+      contents: read
+      id-token: write # For FlakeHub Cache.
+
     defaults:
       run:
         shell: nix develop --command bash -e {0}
@@ -33,6 +37,7 @@ jobs:
           persist-credentials: false
 
       - uses: DeterminateSystems/determinate-nix-action@main
+      - uses: DeterminateSystems/flakehub-cache-action@main
 
       - name: Check the Nixpkgs input
         uses: DeterminateSystems/flake-checker-action@main
@@ -127,7 +132,7 @@ jobs:
   FlakeLock:
     if: github.event_name == 'schedule'
 
-    runs-on: ubuntu-latest
+    runs-on: UbuntuLatest32Cores128G
 
     permissions:
       contents: write
