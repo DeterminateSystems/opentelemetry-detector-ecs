@@ -81,7 +81,9 @@ jobs:
         env:
           GIT_TOKEN: ${{ github.token }}
         run: |
-          release-plz release-pr --output json | tee "$RUNNER_TEMP/release-pr.json"
+          # Not piped, so a release-plz failure fails the step.
+          release-plz release-pr --output json > "$RUNNER_TEMP/release-pr.json"
+          cat "$RUNNER_TEMP/release-pr.json"
           branch="$(tail -n 1 "$RUNNER_TEMP/release-pr.json" | jq -r '.prs[0].head_branch // empty')"
           echo "branch=$branch" >> "$GITHUB_OUTPUT"
 
