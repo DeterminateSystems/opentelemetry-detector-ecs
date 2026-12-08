@@ -2,6 +2,11 @@
 
 This project follows [Semantic Versioning](https://semver.org/).
 
+## Unreleased
+
+- Require `serde_json` 1.0.157 or later, which fixes RUSTSEC-2026-0649,
+  RUSTSEC-2026-0650, and RUSTSEC-2026-0659.
+
 ## 0.2.0
 
 - Offer a `fips` feature that serves the detector's AWS calls with

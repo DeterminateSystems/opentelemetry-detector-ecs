@@ -18,10 +18,10 @@ permissions:
   contents: read
 
 jobs:
-  # One job, one checkout, one toolchain. Every step below is a Justfile
-  # recipe, so what CI runs is what `just ci` runs.
+  # One job, one checkout, one toolchain, with the checks run in parallel.
+  # Every check is a Justfile recipe, so what CI runs is what `just ci` runs.
   Check:
-    runs-on: ubuntu-latest
+    runs-on: UbuntuLatest32Cores128G
 
     defaults:
       run:
@@ -50,65 +50,79 @@ jobs:
           key: cargo-${{ runner.os }}-${{ hashFiles('Cargo.lock') }}
           restore-keys: cargo-${{ runner.os }}-
 
+      # Build the dev shell once, before the parallel steps all enter it.
+      - name: Dev shell
+        run: "true"
+
       # Spelled out rather than deferred to `just ci`, so a failure names the
-      # step that failed and the steps after it still run.
-      - name: Nix formatting
-        if: success() || failure()
-        run: just nixfmt-check
+      # step that failed. The group waits for every step, so one failure does
+      # not stop the others.
+      #
+      # Each cargo build has its own target directory, so the builds do not
+      # wait on each other's lock. At most 10 steps run at once: the quick
+      # checks are first, so the builds queued behind them start soon.
+      - parallel:
+          - name: Nix formatting
+            run: just nixfmt-check
 
-      - name: EditorConfig
-        if: success() || failure()
-        run: just editorconfig
+          - name: EditorConfig
+            run: just editorconfig
 
-      - name: Spelling
-        if: success() || failure()
-        run: just spelling
+          - name: Spelling
+            run: just spelling
 
-      - name: Rust formatting
-        if: success() || failure()
-        run: just fmt-check
+          - name: Rust formatting
+            run: just fmt-check
 
-      - name: Clippy
-        if: success() || failure()
-        run: just clippy
+          - name: Unused dependencies
+            run: just unused
 
-      - name: Tests
-        if: success() || failure()
-        run: just test
+          - name: Advisories
+            run: just audit
 
-      - name: Clippy (without ECS Anywhere)
-        if: success() || failure()
-        run: just clippy-lean
+          # First of the builds, because these compile AWS-LC's FIPS module
+          # from source and take the longest.
+          - name: Clippy (FIPS)
+            run: just clippy-fips
+            env:
+              CARGO_TARGET_DIR: target/clippy-fips
 
-      - name: Tests (without ECS Anywhere)
-        if: success() || failure()
-        run: just test-lean
+          - name: Tests (FIPS)
+            run: just test-fips
+            env:
+              CARGO_TARGET_DIR: target/test-fips
 
-      - name: Documentation
-        if: success() || failure()
-        run: just doc
+          - name: Clippy
+            run: just clippy
+            env:
+              CARGO_TARGET_DIR: target/clippy
 
-      - name: Unused dependencies
-        if: success() || failure()
-        run: just unused
+          - name: Tests
+            run: just test
+            env:
+              CARGO_TARGET_DIR: target/test
 
-      - name: Advisories
-        if: success() || failure()
-        run: just audit
+          - name: Clippy (without ECS Anywhere)
+            run: just clippy-lean
+            env:
+              CARGO_TARGET_DIR: target/clippy-lean
 
-      # Catch a packaging mistake here rather than at the tag that publishes it.
-      - name: Packaging
-        if: success() || failure()
-        run: just package
+          - name: Tests (without ECS Anywhere)
+            run: just test-lean
+            env:
+              CARGO_TARGET_DIR: target/test-lean
 
-      # Last because these compile AWS-LC's FIPS module from source.
-      - name: Clippy (FIPS)
-        if: success() || failure()
-        run: just clippy-fips
+          - name: Documentation
+            run: just doc
+            env:
+              CARGO_TARGET_DIR: target/documentation
 
-      - name: Tests (FIPS)
-        if: success() || failure()
-        run: just test-fips
+          # Catch a packaging mistake here rather than at the tag that
+          # publishes it.
+          - name: Packaging
+            run: just package
+            env:
+              CARGO_TARGET_DIR: target/packaging
 
   FlakeLock:
     if: github.event_name == 'schedule'
