@@ -117,7 +117,7 @@ jobs:
             env:
               CARGO_TARGET_DIR: target/documentation
 
-          # Catch a packaging mistake here rather than at the tag that
+          # Catch a packaging mistake here rather than in the release that
           # publishes it.
           - name: Packaging
             run: just package

@@ -65,6 +65,10 @@
               pkgs.nixfmt
               pkgs.rust-analyzer
               pkgs.typos
+
+              # The release workflow runs release-plz, which runs cargo-semver-checks.
+              pkgs.cargo-semver-checks
+              pkgs.release-plz
             ];
 
             env.RUST_SRC_PATH = "${toolchain}/lib/rustlib/src/rust/library";
