@@ -5,7 +5,7 @@ default:
     @just --list
 
 # Run every check CI runs.
-ci: fmt-check nixfmt-check editorconfig spelling clippy test clippy-lean test-lean doc unused audit package clippy-fips test-fips
+ci: fmt-check nixfmt-check editorconfig spelling clippy test clippy-anywhere test-anywhere doc unused audit package clippy-fips test-fips
 
 # Format the Rust and Nix sources in place.
 fmt:
@@ -36,21 +36,21 @@ clippy:
 test:
     cargo test --locked
 
-# Lint the build without the ECS Anywhere lookup with Clippy.
-clippy-lean:
-    cargo clippy --all-targets --locked --no-default-features -- --deny warnings
+# Lint the build with the ECS Anywhere lookup with Clippy.
+clippy-anywhere:
+    cargo clippy --all-targets --locked --features anywhere -- --deny warnings
 
-# Run the tests without the ECS Anywhere lookup.
-test-lean:
-    cargo test --locked --no-default-features
+# Run the tests with the ECS Anywhere lookup.
+test-anywhere:
+    cargo test --locked --features anywhere
 
 # Lint the FIPS build with Clippy.
 clippy-fips:
-    cargo clippy --all-targets --locked --features fips -- --deny warnings
+    cargo clippy --all-targets --locked --features anywhere,fips -- --deny warnings
 
 # Run the tests on FIPS-validated crypto.
 test-fips:
-    cargo test --locked --features fips
+    cargo test --locked --features anywhere,fips
 
 # Build the documentation.
 doc:

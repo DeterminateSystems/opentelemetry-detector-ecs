@@ -16,12 +16,12 @@ categories = ["development-tools::debugging", "development-tools::profiling"]
 ignored = ["aws-smithy-http-client"]
 
 [features]
-default = ["anywhere"]
+default = []
 
 # Name the Systems Manager managed instance under a task on ECS Anywhere,
 # which is where the AWS SDK clients and the tokio runtime they want come
-# from. Turning it off leaves the metadata-endpoint attributes and drops
-# those dependencies.
+# from. Without it the detector reports the metadata-endpoint attributes and
+# compiles none of those dependencies.
 anywhere = [
   "dep:aws-config",
   "dep:aws-sdk-ecs",

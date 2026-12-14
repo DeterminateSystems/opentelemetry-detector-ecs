@@ -16,11 +16,12 @@
 //!
 //! Every key it reports is a public constant in [`attributes`].
 //!
-//! On ECS Anywhere it also reports the Systems Manager managed instance the
-//! task runs on, which costs three API calls and the permissions to make them.
+//! With the `anywhere` feature it also reports, on ECS Anywhere, the Systems
+//! Manager managed instance the task runs on, which costs three API calls and
+//! the permissions to make them.
 //! See [`EcsResourceDetector`] for what those are. The `anywhere` cargo
-//! feature, on by default, carries that lookup; turning it off drops the
-//! lookup and the AWS SDK dependencies behind it.
+//! feature, off by default, carries that lookup and the AWS SDK dependencies
+//! behind it.
 //!
 //! Detection blocks for up to two seconds while it queries the metadata
 //! endpoint, and five more on ECS Anywhere. It reports whatever it has gathered
@@ -137,7 +138,7 @@ struct LogOptions {
 ///
 /// Each one the role lacks costs the attributes behind it and leaves a notice
 /// on standard error. Detection succeeds regardless. The lookup exists under
-/// the `anywhere` cargo feature, which is on by default.
+/// the `anywhere` cargo feature, which is off by default.
 ///
 /// See the [crate documentation](crate) for an example.
 #[derive(Debug, Default, Clone, Copy, PartialEq, Eq)]

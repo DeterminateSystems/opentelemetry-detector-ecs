@@ -6,7 +6,7 @@
 An [OpenTelemetry](https://opentelemetry.io/) resource detector for [Amazon ECS](https://aws.amazon.com/ecs/).
 
 The detector reads the ECS task metadata endpoint and reports the cloud, container, task, and log attributes named by the [semantic conventions for ECS][conventions].
-On ECS Anywhere it also names the managed instance the task runs on and the tags it carries.
+With the `anywhere` feature it also names the managed instance a task on ECS Anywhere runs on and the tags it carries.
 Anywhere else it reports nothing, so a program that also runs outside ECS can register it unconditionally.
 
 ## Usage
@@ -45,7 +45,7 @@ The one exception is `aws.ecs.container_instance.tag.*`, which the semantic conv
 The rows from `cloud.region` down need the v4 metadata endpoint.
 A task on the v3 endpoint gets the container name and ID alone.
 
-The last two rows need ECS Anywhere besides.
+The last two rows need ECS Anywhere and the `anywhere` feature besides.
 `aws.ecs.container_instance.tag.*` names one attribute for each tag on the managed instance, so a tag `Env` arrives as `aws.ecs.container_instance.tag.Env`.
 
 ## ECS Anywhere
@@ -65,19 +65,21 @@ opentelemetry-detector-ecs: the task role cannot call ssm:ListTagsForResource
 Detection succeeds regardless, so a role short of `ssm:ListTagsForResource` still reports `host.id`.
 A task on any other launch type skips the three calls altogether.
 
-The lookup lives under the `anywhere` cargo feature, which is on by default.
-Turning it off leaves the metadata-endpoint attributes and drops the AWS SDK dependencies:
+The lookup lives under the `anywhere` cargo feature, which is off by default.
+Turn it on to get the lookup and the AWS SDK dependencies it takes:
 
 ```toml
-opentelemetry-detector-ecs = { version = "0.2.0", default-features = false }
+opentelemetry-detector-ecs = { version = "0.3.0", features = ["anywhere"] }
 ```
+
+Without it the detector reports the metadata-endpoint attributes alone, also on ECS Anywhere.
 
 ## FIPS
 
 The `fips` feature serves the detector's AWS calls with FIPS-validated crypto:
 
 ```toml
-opentelemetry-detector-ecs = { version = "0.2.0", features = ["fips"] }
+opentelemetry-detector-ecs = { version = "0.3.0", features = ["anywhere", "fips"] }
 ```
 
 The feature puts the SDK clients' TLS stack on [`aws-lc-fips-sys`](https://crates.io/crates/aws-lc-fips-sys), and because Cargo builds one `aws-lc-rs` for the whole binary, every other `aws-lc` caller in the program gets the FIPS module too.

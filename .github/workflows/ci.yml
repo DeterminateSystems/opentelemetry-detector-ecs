@@ -107,15 +107,15 @@ jobs:
             env:
               CARGO_TARGET_DIR: target/test
 
-          - name: Clippy (without ECS Anywhere)
-            run: just clippy-lean
+          - name: Clippy (ECS Anywhere)
+            run: just clippy-anywhere
             env:
-              CARGO_TARGET_DIR: target/clippy-lean
+              CARGO_TARGET_DIR: target/clippy-anywhere
 
-          - name: Tests (without ECS Anywhere)
-            run: just test-lean
+          - name: Tests (ECS Anywhere)
+            run: just test-anywhere
             env:
-              CARGO_TARGET_DIR: target/test-lean
+              CARGO_TARGET_DIR: target/test-anywhere
 
           - name: Documentation
             run: just doc

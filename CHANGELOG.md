@@ -4,6 +4,10 @@ This project follows [Semantic Versioning](https://semver.org/).
 
 ## Unreleased
 
+- Turn off the `anywhere` feature by default.
+  A program that wants `host.id` and `aws.ecs.container_instance.tag.*` on ECS
+  Anywhere must now enable it with `features = ["anywhere"]`.
+
 ## 0.2.1
 
 - Require `serde_json` 1.0.157 or later, which fixes RUSTSEC-2026-0649,
