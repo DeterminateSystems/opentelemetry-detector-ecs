@@ -4,6 +4,8 @@ This project follows [Semantic Versioning](https://semver.org/).
 
 ## Unreleased
 
+## 0.3.0
+
 - Turn off the `anywhere` feature by default.
   A program that wants `host.id` and `aws.ecs.container_instance.tag.*` on ECS
   Anywhere must now enable it with `features = ["anywhere"]`.
